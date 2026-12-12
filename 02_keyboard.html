@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr-FR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Clavier MIDI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #horizontal_keyboard {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+        }
+
+        .vmarche {
+            border: 1px solid black;
+            background-color: white;
+            height: 46%;
+            width: 10%;
+            position: absolute;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .vfeinte {
+            border: 1px solid black;
+            background-color: black;
+            height: 24%;
+            width: 8%;
+            position: absolute;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        .vmarche:hover { background-color: #e8e8e8; }
+        .vfeinte:hover { background-color: #444; }
+        .vmarche:active { background-color: #ccc; }
+        .vfeinte:active { background-color: #666; }
+        .vmarche.playing { background-color: #aaddff; }
+        .vfeinte.playing  { background-color: #6699ff; }
+    </style>
+    <script src="utopia_audiolib_webmidi_init_231104.js"></script>
+<!--    <script src="utopia_audiolib_231104.js"></script>   -->
+    <script src="utopia_audiolib_240424.js"></script>
+</head>
+
+<body>
+
+<div id="horizontal_keyboard"></div>
+
+<script>
+    var keyboard;
+    try {
+        keyboard = new Keyboard_WebMidi();
+    } catch (e) {
+        console.warn('WebMIDI non disponible:', e);
+    }
+
+    const DURATION = '2';
+
+    // Les touches sur le clavier graphique
+    const NOTES = [];
+
+    const blanches = [60, 62, 64, 65, 67, 69, 71, 72, 74];
+    blanches.forEach((pitch, i) => { NOTES.push({ midi: pitch, left: (5 + i * 10) + '%', top: '3%', cls: 'vmarche' }); });
+    blanches.forEach((pitch, i) => { NOTES.push({ midi: pitch + 12, left: (5 + i * 10) + '%', top: '52%', cls: 'vmarche' }); });
+
+    const noires = [61, 63, 66, 68, 70, 73];
+    const noiresLeft = ['11%', '21%', '41%', '51%', '61%', '81%'];
+    noires.forEach((pitch, i) => { NOTES.push({ midi: pitch, left: noiresLeft[i], top: '3%', cls: 'vfeinte' }); });
+    noires.forEach((pitch, i) => { NOTES.push({ midi: pitch + 12, left: noiresLeft[i], top: '52%', cls: 'vfeinte' }); });
+
+    const container = document.getElementById('horizontal_keyboard');
+    NOTES.forEach(n => {
+        const btn = document.createElement('button');
+        btn.className = n.cls;
+        btn.style.left = n.left;
+        btn.style.top = n.top;
+        btn.setAttribute('aria-label', 'note ' + n.midi);
+
+        btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            keyboard.playNote(n.midi, DURATION);
+            btn.classList.add('playing');
+            navigator.vibrate?.(10);
+        });
+        btn.addEventListener('pointerup', () => {
+            btn.classList.remove('playing');
+            keyboard.stopNote(n.midi);
+        });
+        btn.addEventListener('pointerleave', () => {
+            btn.classList.remove('playing');
+            keyboard.stopNote(n.midi);
+        });
+
+        container.appendChild(btn);
+    });
+
+    //Les touches à partir du clavier du PC
+    const KEY_MAP = {
+        // Notes blanches (rangée du milieu)
+        'q': 60, 's': 62, 'd': 64, 'f': 65, 'g': 67, 'h': 69, 'j': 71, 'k': 72, 'l': 74, 'm':76, 'ù':77,
+        // Notes noires (rangée du dessus)
+        'z': 61, 'e': 63, 't': 66, 'y': 68, 'u': 70, 'o': 73, 'p': 75, '$':78, '*':80
+    };
+
+    document.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const midi = KEY_MAP[e.key.toLowerCase()];
+        if (midi !== undefined && keyboard) {
+            keyboard.playNote(midi, DURATION);
+            const btn = container.querySelector(`[aria-label="note ${midi}"]`);
+            if (btn) btn.classList.add('playing');
+        }
+    });
+    document.addEventListener('keyup', (e) => {
+        const midi = KEY_MAP[e.key.toLowerCase()];
+        if (midi !== undefined) {
+            keyboard.stopNote(midi);
+            const btn = container.querySelector(`[aria-label="note ${midi}"]`);
+            if (btn) btn.classList.remove('playing');
+        }
+    });
+
+</script>
+
+</body>
+
+</html>
