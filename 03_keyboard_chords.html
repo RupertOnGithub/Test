@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="fr-FR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Accords au Clavier MIDI</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f5f5f7;
+            color: #333;
+            touch-action: manipulation;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            gap: 8px;
+        }
+
+        .control-panel {
+            background: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .control-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        #keyboard-container {
+            flex: 1;
+            position: relative;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        .banner-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+            border-radius: 6px;
+            padding: 8px;
+            font-size: 12px;
+            line-height: 1.4;
+            width: 100%;
+        }
+
+        button, select {
+            background-color: #007aff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.05s ease;
+            text-align: center;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        select {
+            background-color: #fff;
+            color: #333;
+            border: 1px solid #ced4da;
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+
+        .btn-stop { background-color: #dc3545; }
+        .btn-stop:hover { background-color: #bd2130; }
+
+        .btn-action { background-color: #28a745; }
+        .btn-action:hover { background-color: #218838; }
+
+        .btn-clear { background-color: #6c757d; }
+        .btn-clear:hover { background-color: #5a6268; }
+
+        .root-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 6px;
+        }
+
+        .pads-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        .root-btn {
+            background-color: #e9ecef;
+            color: #212529;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 14px;
+            padding: 8px 6px;
+            font-weight: bold;
+        }
+
+        .pad-btn {
+            background-color: #e9ecef;
+            color: #212529;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 13px;
+            padding: 8px 10px;
+            font-weight: bold;
+        }
+
+        .root-btn:hover, .pad-btn:hover {
+            background-color: #007aff;
+            color: white;
+            border-color: #0056b3;
+        }
+
+        .root-btn.active, .pad-btn.active {
+            background-color: #007aff !important;
+            color: white !important;
+            border-color: #0056b3 !important;
+        }
+
+        .vmarche {
+            border: 1px solid #333;
+            background-color: #ffffff;
+            height: 60%;
+            width: 12%;
+            position: absolute;
+            bottom: 5%;
+            cursor: pointer;
+            border-radius: 0 0 6px 6px;
+            box-shadow: inset 0 -4px 0 #ddd;
+            user-select: none;
+            transition: background-color 0.1s;
+        }
+
+        .vfeinte {
+            border: 1px solid #000;
+            background-color: #1a1a1a;
+            height: 35%;
+            width: 9%;
+            position: absolute;
+            bottom: 30%;
+            z-index: 2;
+            cursor: pointer;
+            border-radius: 0 0 4px 4px;
+            box-shadow: inset 0 -3px 0 #333;
+            user-select: none;
+            transition: background-color 0.1s;
+        }
+
+        .vmarche.selected {
+            background-color: #ff4d4d !important;
+            box-shadow: inset 0 -4px 0 #cc0000;
+        }
+
+        .vfeinte.selected {
+            background-color: #cc0000 !important;
+            box-shadow: inset 0 -3px 0 #880000;
+        }
+
+        .keyboard-label {
+            position: absolute;
+            bottom: 10%;
+            width: 12%;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            pointer-events: none;
+        }
+    </style>
+
+    <script src="utopia_audiolib_webmidi_init_261213.js"></script>
+    <script src="utopia_audiolib_240424.js"></script>
+</head>
+
+<body>
+
+    <div class="control-panel">
+        <div id="local-server-banner" class="banner-warning" style="display: none;">
+            ⚠️ <strong>Exécution en local (file://) :</strong> Lancez un serveur Web : <code>python3 -m http.server 8000</code>
+        </div>
+
+        <div class="control-row" style="justify-content: space-between;">
+            <div class="control-group">
+                <span>Instrument :</span>
+                <select id="instrument-select" onchange="setInstrument(this.value)">
+                    <option value="piano">Piano</option>
+                    <option value="violin">Violon</option>
+                    <option value="guitar">Guitare</option>
+                    <option value="saxophone">Saxophone</option>
+                    <option value="saxophone_grave">Saxophone (grave)</option>
+                    <option value="cello">Violoncelle</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <span>Mode :</span>
+                <select id="arpeggio-mode">
+                    <option value="block">Accord bloqué</option>
+                    <option value="up">Arpège Montant</option>
+                    <option value="down">Arpège Descendant</option>
+                    <option value="updown">Arpège Alterné</option>
+                </select>
+                <label style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; cursor: pointer; user-select: none; margin-left: 8px;">
+                    <input type="checkbox" id="arpeggio-loop" checked style="cursor: pointer; width: 16px; height: 16px;"> Boucle
+                </label>
+            </div>
+
+            <div class="control-group" style="gap: 8px;">
+                <button class="btn-action" onclick="playChord()">Jouer</button>
+                <button class="btn-clear" onclick="unselectall()">Effacer</button>
+                <button class="btn-stop" onclick="keyboard && keyboard.stopLoopMusic()">Stop</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="control-panel">
+        <div class="control-row" style="gap: 20px;">
+            <div class="control-group" style="flex: 1; flex-direction: column; align-items: flex-start;">
+                <span style="margin-bottom: 4px;">Fondamentale :</span>
+                <div id="root-notes-grid" class="root-grid" style="width: 100%;"></div>
+            </div>
+            <div class="control-group" style="flex: 1.5; flex-direction: column; align-items: flex-start;">
+                <span style="margin-bottom: 4px;">Type d'accord :</span>
+                <div id="chord-pads-grid" class="pads-grid" style="width: 100%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="keyboard-container"></div>
+
+    <script>
+        if (window.location.protocol === 'file:') {
+            document.getElementById('local-server-banner').style.display = 'block';
+        }
+
+        let keyboard;
+        try {
+            keyboard = new Keyboard_WebMidi();
+        } catch (e) {
+            console.warn("WebMIDI non disponible ou erreur d'initialisation :", e);
+        }
+
+        let arpeggioMode = 'block';
+        let isLooping = true;
+        let currentRoot = 60; // C4 default
+        let currentChordType = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const arpeggioModeSelect = document.getElementById('arpeggio-mode');
+            if (arpeggioModeSelect) {
+                arpeggioModeSelect.onchange = (e) => {
+                    arpeggioMode = e.target.value;
+                };
+            }
+            const arpeggioLoopCheck = document.getElementById('arpeggio-loop');
+            if (arpeggioLoopCheck) {
+                arpeggioLoopCheck.onchange = (e) => {
+                    isLooping = e.target.checked;
+                };
+            }
+        });
+
+        const accordsJazz = {
+            "Maj": [0, 4, 7],
+            "7": [0, 4, 7, 10],
+            "7sus4": [0, 5, 7, 10],
+            "Δ": [0, 4, 7, 11],
+            "6": [0, 4, 7, 9],
+            "Min": [0, 3, 7],
+            "Min 7": [0, 3, 7, 10],
+            "Min 6": [0, 3, 7, 9],
+            "Ø (-7b5)": [0, 3, 6, 10],
+            "o": [0, 3, 6, 9]
+        };
+
+        const noteNames = {
+            60: "C", 61: "C#", 62: "D", 63: "D#", 64: "E", 65: "F",
+            66: "F#", 67: "G", 68: "G#", 69: "A", 70: "A#", 71: "B"
+        };
+
+        const selectedPitches = {};
+
+        function unselectall() {
+            if (keyboard) {
+                keyboard.stopLoopMusic();
+            }
+            for (const pitch in selectedPitches) {
+                selectedPitches[pitch] = 0;
+                const keyEl = document.getElementById("p" + pitch);
+                if (keyEl) {
+                    keyEl.classList.remove("selected");
+                }
+            }
+            currentChordType = null;
+            currentRoot = null;
+            document.querySelectorAll('.pad-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.root-btn').forEach(b => b.classList.remove('active'));
+        }
+
+        function setRoot(pitch) {
+            currentRoot = pitch;
+            document.querySelectorAll('.root-btn').forEach(b => {
+                b.classList.toggle('active', parseInt(b.dataset.pitch, 10) === pitch);
+            });
+            if (currentChordType) {
+                playChordType(currentChordType);
+            }
+        }
+
+        function playChordType(chordName) {
+            if (currentRoot === null) {
+                currentRoot = 60;
+                document.querySelectorAll('.root-btn').forEach(b => {
+                    b.classList.toggle('active', parseInt(b.dataset.pitch, 10) === 60);
+                });
+            }
+            const intervals = accordsJazz[chordName];
+            if (!intervals) return;
+
+            if (keyboard) {
+                keyboard.stopLoopMusic();
+            }
+            for (const pitch in selectedPitches) {
+                selectedPitches[pitch] = 0;
+                const keyEl = document.getElementById("p" + pitch);
+                if (keyEl) {
+                    keyEl.classList.remove("selected");
+                }
+            }
+
+            currentChordType = chordName;
+            document.querySelectorAll('.pad-btn').forEach(b => {
+                b.classList.toggle('active', b.textContent === chordName);
+            });
+
+            const chordNotes = intervals.map(interval => interval + currentRoot);
+            chordNotes.forEach(note => {
+                let targetNote = note;
+                while (targetNote > 71) targetNote -= 12;
+                while (targetNote < 60) targetNote += 12;
+                toggleColor(targetNote, true);
+            });
+            playChord();
+        }
+
+        function toggleColor(pitch, forceSelect = null) {
+            const keyEl = document.getElementById("p" + pitch);
+            if (!keyEl) return;
+
+            if (forceSelect !== null) {
+                selectedPitches[pitch] = forceSelect ? 1 : 0;
+            } else {
+                selectedPitches[pitch] = 1 - (selectedPitches[pitch] || 0);
+            }
+
+            if (selectedPitches[pitch]) {
+                keyEl.classList.add("selected");
+            } else {
+                keyEl.classList.remove("selected");
+            }
+            playChord();
+        }
+
+        function playChord() {
+            const rawNotes = [];
+            for (const pitch in selectedPitches) {
+                if (selectedPitches[pitch]) {
+                    rawNotes.push(parseInt(pitch, 10));
+                }
+            }
+            if (rawNotes.length > 0 && keyboard) {
+                rawNotes.push(rawNotes[0] - 12);  // Basse octave inférieure
+                rawNotes.sort((a, b) => a - b);
+                console.log(rawNotes);
+
+                if (arpeggioMode === 'block') {
+                    keyboard.playMusic([{ "duration": "4", "pitches": rawNotes }], isLooping);
+                } else {
+                    let arpNotes = [];
+                    if (arpeggioMode === 'up') {
+                        arpNotes = rawNotes;
+                    } else if (arpeggioMode === 'down') {
+                        arpNotes = rawNotes.slice().reverse();
+                    } else if (arpeggioMode === 'updown') {
+                        if (rawNotes.length <= 2) {
+                            arpNotes = rawNotes;
+                        } else {
+                            const descending = rawNotes.slice(0, -1).reverse();
+                            arpNotes = [...rawNotes, ...descending.slice(1)];
+                        }
+                    }
+                    const steps = arpNotes.map(pitch => ({ "duration": "8", "pitches": [pitch] }));
+                    keyboard.playMusic(steps, isLooping);
+                }
+            }
+        }
+
+        // Rendu graphique du clavier et des sélecteurs
+        const container = document.getElementById("keyboard-container");
+
+        // 1. Rendu des boutons de Fondamentale (2 lignes de 6)
+        const rootGrid = document.getElementById("root-notes-grid");
+        const rootPitches = [60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71];
+        rootPitches.forEach(pitch => {
+            const btn = document.createElement("button");
+            btn.className = "root-btn" + (pitch === currentRoot ? " active" : "");
+            btn.textContent = noteNames[pitch];
+            btn.dataset.pitch = pitch;
+            btn.onclick = () => setRoot(pitch);
+            rootGrid.appendChild(btn);
+        });
+
+        // 2. Rendu de la grille de pads d'accords (2 lignes de 5)
+        const padsGrid = document.getElementById("chord-pads-grid");
+        Object.keys(accordsJazz).forEach(chordName => {
+            const btn = document.createElement("button");
+            btn.className = "pad-btn";
+            btn.textContent = chordName;
+            btn.addEventListener('click', () => playChordType(chordName));
+            padsGrid.appendChild(btn);
+        });
+
+        // 3. Clavier Virtuel
+        const notes_marches_superieures = [60, 62, 64, 65, 67, 69, 71];
+        const largeur_marche = 94 / notes_marches_superieures.length;
+        const largeur_feinte = 0.66 * largeur_marche;
+        const notes_feintes_superieures = [61, 63, 66, 68, 70];
+
+        // Touches blanches
+        notes_marches_superieures.forEach((pitch, i) => {
+            const left = 3 + largeur_marche * i;
+            const keyEl = document.createElement("div");
+            keyEl.id = `p${pitch}`;
+            keyEl.className = "vmarche";
+            keyEl.style.left = `${left}%`;
+            keyEl.style.width = `${largeur_marche}%`;
+            keyEl.onclick = () => toggleColor(pitch);
+            container.appendChild(keyEl);
+
+            const label = document.createElement("div");
+            label.className = "keyboard-label";
+            label.style.left = `${left}%`;
+            label.style.width = `${largeur_marche}%`;
+            label.textContent = noteNames[pitch];
+            container.appendChild(label);
+
+            selectedPitches[pitch] = 0;
+        });
+
+        // Touches noires
+        notes_feintes_superieures.forEach((pitch, i) => {
+            const left = 3 + largeur_marche * i + Math.floor((i + 1) / 3) * largeur_marche + largeur_marche * 0.66;
+            const keyEl = document.createElement("div");
+            keyEl.id = `p${pitch}`;
+            keyEl.className = "vfeinte";
+            keyEl.style.left = `${left}%`;
+            keyEl.style.width = `${largeur_feinte}%`;
+            keyEl.onclick = () => toggleColor(pitch);
+            container.appendChild(keyEl);
+
+            selectedPitches[pitch] = 0;
+        });
+    </script>
+
+</body>
+
+</html>
