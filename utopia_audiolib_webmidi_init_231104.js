@@ -5,7 +5,7 @@ const samplePath = 'c4.mp3';
 
 function midi2rate(midi) {
   const interval = midi - sampleMidi;
-  return Math.pow(2, interval / 12);   
+  return Math.pow(2, interval / 12);
 }
 
 
@@ -24,11 +24,11 @@ function requestMidi() {
 
 function refresh(midi) {
 
-  I = midi.inputs.size 
+  I = midi.inputs.size
     ? midi.inputs.values().next().value
     : void(0);
 
-  console.log( I 
+  console.log( I
     ? 'Status: connected to ' + I.name
     : 'Status: not connected to a MIDI device'
     )
@@ -36,7 +36,7 @@ function refresh(midi) {
   if (I) {
     I.onmidimessage = msg => {
       onMessage(msg);
-    } 
+    }
   }
 }
 
@@ -96,7 +96,7 @@ function loadSamples(files) {
           }
         })
         .catch(e => console.log(e));
-    });    
+    });
   });
 }
 
@@ -107,19 +107,19 @@ loadSamples([samplePath]).then(buffers => {
 
 const attackTime = 0.005;
 const releaseTime = 0.1;
-  
+
 function playSample(rate, volume) {
   const sampleSource = audioContext.createBufferSource();
   sampleSource.buffer = sampleBuffer;
   sampleSource.playbackRate.value = rate;
-  
+
   const gainNode = audioContext.createGain();
   gainNode.gain.value = volume;
   gainNode.gain.linearRampToValueAtTime(volume, audioContext.currentTime + attackTime);
-  
+
   sampleSource.connect(gainNode);
   gainNode.connect(audioContext.destination);
-    
+
   sampleSource.start();
   return gainNode;
 }
@@ -133,5 +133,3 @@ window.addEventListener(
     'DOMContentLoaded',
     () => { requestMidi(); }
 );
-
-
