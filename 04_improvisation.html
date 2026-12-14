@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr-FR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Improvisation & Accords</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f5f5f7;
+            color: #333;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+            gap: 12px;
+        }
+
+        .control-panel {
+            background: #fff;
+            padding: 12px 16px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            border: 1px solid #e0e0e0;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        button.action-btn, select {
+            background-color: #007aff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 10px 16px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.05s ease;
+        }
+
+        button.action-btn:hover {
+            background-color: #0056b3;
+        }
+
+        button.action-btn:active {
+            transform: scale(0.97);
+        }
+
+        button.stop-btn {
+            background-color: #ff3b30;
+        }
+
+        button.stop-btn:hover {
+            background-color: #d32f2f;
+        }
+
+        select {
+            background-color: #fff;
+            color: #333;
+            border: 1px solid #ced4da;
+            padding: 8px 12px;
+        }
+
+        #horizontal_keyboard {
+            flex: 1;
+            position: relative;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        .vmarche {
+            border: 1px solid #ccc;
+            background-color: white;
+            height: 46%;
+            width: 10%;
+            position: absolute;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            border-radius: 0 0 4px 4px;
+        }
+
+        .vfeinte {
+            border: 1px solid #111;
+            background-color: #222;
+            height: 24%;
+            width: 8%;
+            position: absolute;
+            cursor: pointer;
+            transition: background-color 0.1s;
+            border-radius: 0 0 3px 3px;
+            z-index: 2;
+        }
+
+        .vmarche:hover { background-color: #e8e8e8; }
+        .vfeinte:hover { background-color: #444; }
+        .vmarche:active { background-color: #ccc; }
+        .vfeinte:active { background-color: #666; }
+        .vmarche.playing { background-color: #aaddff; }
+        .vfeinte.playing  { background-color: #6699ff; }
+    </style>
+    <script src="utopia_audiolib_webmidi_init_261213.js"></script>
+    <script src="utopia_audiolib_240424.js"></script>
+</head>
+
+<body>
+
+<div class="control-panel">
+    <div class="control-group">
+        <span>Instrument :</span>
+        <select id="instrument-select" onchange="setInstrument(this.value)">
+            <option value="piano">Piano</option>
+            <option value="violin">Violon</option>
+            <option value="guitar">Guitare</option>
+            <option value="saxophone">Saxophone</option>
+            <option value="saxophone_grave">Saxophone (grave)</option>
+            <option value="cello">Violoncelle</option>
+        </select>
+    </div>
+
+    <div class="control-group" style="gap: 10px;">
+        <button class="action-btn" onclick="play_chords(I_IV_V_I_chords)">I IV V I</button>
+        <button class="action-btn" onclick="play_chords(I_IV_V_I_minor_chords)">I IV V mineur</button>
+        <button class="action-btn stop-btn" onclick="basse.stopLoopMusic()">Stop</button>
+    </div>
+</div>
+
+<div id="horizontal_keyboard"></div>
+
+<script>
+    let keyboard, basse;
+    try {
+        keyboard = new Keyboard_WebMidi();
+        basse = new Keyboard_WebMidi();
+    } catch (e) {
+        console.warn('WebMIDI non disponible:', e);
+    }
+
+    const I_IV_V_I_chords = [[C_3, E_3, G_3], [C_3, F_3, A_3], [B_2, F_3, G_3], [C_3, E_3, G_3]];
+    const I_IV_V_I_minor_chords = [[C_3, E_FLAT_3, G_3], [C_3, F_3, A_FLAT_3], [B_2, F_3, G_3], [C_3, E_FLAT_3, G_3]];
+
+    function play_chords(chords_sequence) {
+        if (!basse) return;
+        basse.stopLoopMusic();
+        const chords = [];
+        for (let ch in chords_sequence) {
+            chords.push({"duration": "2", "pitches": chords_sequence[ch], "volume": 0.25});
+        }
+        basse.playMusic(chords, true);
+    }
+
+    const DURATION = '2';
+    const NOTES = [];
+
+    // Clavier 1 (rangée supérieure / octave de base) et Clavier 2 (rangée inférieure)
+    // Notes blanches
+    const blanches1 = [C_4, D_4, E_4, F_4, G_4, A_4, B_4, 72, 74];
+    blanches1.forEach((pitch, i) => { NOTES.push({ midi: pitch, left: (5 + i * 10) + '%', top: '3%', cls: 'vmarche' }); });
+
+    const blanches2 = [72, 74, 76, 77, 79, 81, 83, 84, 86];
+    blanches2.forEach((pitch, i) => { NOTES.push({ midi: pitch, left: (5 + i * 10) + '%', top: '52%', cls: 'vmarche' }); });
+
+    // Notes noires
+    const noires1Pitches = [C_SHARP_4, D_SHARP_4, F_SHARP_4, G_SHARP_4, A_SHARP_4, 73];
+    const noires1Left = ['11%', '21%', '41%', '51%', '61%', '81%'];
+    noires1Pitches.forEach((pitch, i) => { NOTES.push({ midi: pitch, left: noires1Left[i], top: '3%', cls: 'vfeinte' }); });
+
+    const noires2Pitches = [73, 75, 78, 80, 82, 85];
+    const noires2Left = ['11%', '21%', '41%', '51%', '61%', '81%'];
+    noires2Pitches.forEach((pitch, i) => { NOTES.push({ midi: pitch, left: noires2Left[i], top: '52%', cls: 'vfeinte' }); });
+
+    const container = document.getElementById('horizontal_keyboard');
+    NOTES.forEach(n => {
+        const btn = document.createElement('button');
+        btn.className = n.cls;
+        btn.style.left = n.left;
+        btn.style.top = n.top;
+        btn.setAttribute('aria-label', 'note ' + n.midi);
+
+        btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            if (keyboard) keyboard.playNote(n.midi, DURATION);
+            btn.classList.add('playing');
+            navigator.vibrate?.(10);
+        });
+        btn.addEventListener('pointerup', () => {
+            btn.classList.remove('playing');
+            if (keyboard) keyboard.stopNote(n.midi);
+        });
+        btn.addEventListener('pointerleave', () => {
+            btn.classList.remove('playing');
+            if (keyboard) keyboard.stopNote(n.midi);
+        });
+
+        container.appendChild(btn);
+    });
+</script>
+
+</body>
+</html>
