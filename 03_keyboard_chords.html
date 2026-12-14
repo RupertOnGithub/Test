@@ -324,7 +324,7 @@
 
         function unselectall() {
             if (keyboard) {
-                keyboard.stopLoopMusic();
+                // keyboard.stopLoopMusic();
             }
             for (const pitch in selectedPitches) {
                 selectedPitches[pitch] = 0;
@@ -360,7 +360,7 @@
             if (!intervals) return;
 
             if (keyboard) {
-                keyboard.stopLoopMusic();
+                // keyboard.stopLoopMusic();
             }
             for (const pitch in selectedPitches) {
                 selectedPitches[pitch] = 0;
@@ -382,7 +382,7 @@
                 while (targetNote < 60) targetNote += 12;
                 toggleColor(targetNote, true);
             });
-            playChord();
+            // playChord();
         }
 
         function toggleColor(pitch, forceSelect = null) {
@@ -400,7 +400,7 @@
             } else {
                 keyEl.classList.remove("selected");
             }
-            playChord();
+            // playChord();
         }
 
         function playChord() {
@@ -411,6 +411,7 @@
                 }
             }
             if (rawNotes.length > 0 && keyboard) {
+                keyboard.stopLoopMusic();
                 rawNotes.push(rawNotes[0] - 12);  // Basse octave inférieure
                 rawNotes.sort((a, b) => a - b);
                 console.log(rawNotes);
